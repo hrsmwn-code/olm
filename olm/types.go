@@ -3,6 +3,7 @@ package olm
 import (
 	"time"
 
+	"github.com/fosrl/newt/fallback"
 	"github.com/fosrl/olm/peers"
 )
 
@@ -199,6 +200,9 @@ type TunnelConfig struct {
 	// a client doing batch work across thousands of sites needs them all
 	// up front. Defaults to false.
 	DisableJIT bool
+
+	// fork: TCP 443 fallback transport (zero value = auto)
+	Fallback fallback.Settings
 
 	// PreferLocalRoutes, when enabled, adds tunnel routes with an explicit
 	// high metric/priority so that an overlapping local/connected route to
