@@ -39,13 +39,17 @@ jobs:
       - name: Rebase onto upstream release
         id: rebase
         if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # Follow published releases, not bare tags: upstream pushes vX.Y.Z
+          # module tags before the release (and before a CLI that builds with it).
           git config user.name "fork-bot"
           git config user.email "fork-bot@users.noreply.github.com"
           git remote add upstream https://github.com/fosrl/olm.git
           git fetch --tags upstream
           tag="${{ inputs.upstream_tag }}"
-          [ -n "$tag" ] || tag=$(git tag -l | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | sed -E 's/^v?([0-9].*)$/\1 &/' | LC_ALL=C sort -k1,1Vr -k2,2 | awk 'NR == 1 {print $2}')
+          [ -n "$tag" ] || tag=$(gh api 'repos/fosrl/olm/releases?per_page=100' --jq '.[] | select((.draft or .prerelease) | not) | .tag_name' | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | sed -E 's/^v?([0-9].*)$/\1 &/' | LC_ALL=C sort -k1,1Vr -k2,2 | awk 'NR == 1 {print $2}')
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           base=$(git merge-base HEAD "$tag")
           if [ "$base" = "$(git rev-list -n1 "$tag")" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
